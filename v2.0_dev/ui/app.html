@@ -1820,8 +1820,8 @@
       <div class="page-subtitle">認識後のテキストを自動的に置換するルールを登録します。</div>
 
       <!-- 置換リスト -->
-      <div id="dict-panel-replace" style="display:block;">
-        <div class="card" style="margin-bottom:12px;">
+      <div id="dict-panel-replace" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="card" style="margin-bottom:12px;flex-shrink:0;">
           <div class="card-label" style="margin-bottom:6px;">置換リスト</div>
           <input type="text" id="dict-adv-from" placeholder="認識後の文字列（例：言葉ウィスパー）"
             style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.9rem;outline:none;margin-bottom:6px;">
@@ -1831,7 +1831,7 @@
             <button class="btn btn-primary" id="dict-adv-rep-add-btn">追加</button>
           </div>
         </div>
-        <div id="dict-adv-rep-list" style="margin-top:4px;">
+        <div id="dict-adv-rep-list" style="margin-top:4px;flex:1;min-height:0;overflow-y:auto;padding-right:4px;">
           <div style="color:var(--muted);font-size:0.88rem;" id="dict-adv-rep-empty">まだ登録されていません</div>
         </div>
       </div>
