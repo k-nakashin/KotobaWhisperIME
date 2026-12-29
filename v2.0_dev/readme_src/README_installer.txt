@@ -1,5 +1,5 @@
 ======================================
- KotobaWhisperIME v2.0
+ KotobaWhisperIME v2.0.1
  Copyright (c) 2026 K.Nakashin
 ======================================
 

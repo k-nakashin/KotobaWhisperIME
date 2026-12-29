@@ -1,4 +1,4 @@
-# KotobaWhisperIME v2.0
+# KotobaWhisperIME v2.0.1
 
 ホットキーを押している間だけ録音し、話した内容をリアルタイムにテキスト入力する **Windows 向けローカル日本語音声入力ツール** です。  
 `kotoba-whisper` + `faster-whisper (CTranslate2)` により、音声データを外部へ送信せずローカル環境で高精度・高速に文字起こしを行います。

@@ -610,7 +610,7 @@ class SplashWindow(_BaseWindow):
         p.setPen(QColor(220, 220, 230))
         font = QFont("Arial", 10, QFont.Weight.Bold)
         p.setFont(font)
-        p.drawText(110, 22, w - 118, 24, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, "Kotoba Whisper IME V2.0")
+        p.drawText(110, 22, w - 118, 24, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, "Kotoba Whisper IME v2.0.1")
 
         # メッセージ（大）
         font2 = QFont("Arial", 14, QFont.Weight.Bold)

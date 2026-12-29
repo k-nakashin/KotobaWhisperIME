@@ -474,7 +474,7 @@ if __name__ == "__main__":
     if screenshot_mode:
         _run_screenshot_mode()
 
-    log.info("Starting KotobaWhisperIME v2.0...")
+    log.info("Starting KotobaWhisperIME v2.0.1...")
     webview.start(debug=cfg.get("debug_log", False))
 
     # webview.start() がリターンしたら終了処理

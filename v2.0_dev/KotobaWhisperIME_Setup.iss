@@ -1,5 +1,5 @@
 #define MyAppName "KotobaWhisperIME"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 #define MyAppPublisher "K.Nakashin"
 #define MyAppExeName "KotobaWhisperIME.exe"
 #define MySourceDir "dist\KotobaWhisperIME"
