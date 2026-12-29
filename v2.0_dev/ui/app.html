@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KotobaWhisperIME v2.0</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0F172A;
+      --sidebar-bg: #1E293B;
+      --card-bg: #1E293B;
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #3B82F6;
+      --primary-glow: rgba(59, 130, 246, 0.2);
+      --accent: #10B981;
+      --accent-glow: rgba(16, 185, 129, 0.2);
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --text: #F1F5F9;
+      --muted: #64748B;
+      --sidebar-width: 220px;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      font-size: 14px;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sidebar-logo img {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-logo .app-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+
+    .sidebar-logo .app-version {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+      position: relative;
+      transition: background 0.15s;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--primary-glow);
+      color: var(--primary);
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--primary);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .nav-icon {
+      font-size: 1.1rem;
+      width: 20px;
+      text-align: center;
+    }
+
+    .nav-desc {
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding: 2px 20px 8px 52px;
+      line-height: 1.4;
+    }
+
+    .sidebar-status {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      margin-right: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.recording {
+      background: #ff4444;
+      box-shadow: 0 0 8px #ff4444;
+      animation: pulse-fast 0.6s infinite;
+    }
+
+    .status-dot.transcribing {
+      background: #f0a500;
+      box-shadow: 0 0 8px #f0a500;
+      animation: pulse 1s infinite;
+    }
+
+    .status-dot.error {
+      background: #ff4444;
+      box-shadow: 0 0 8px #ff4444;
+      animation: none;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    @keyframes pulse-fast {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.2;
+      }
+    }
+
+    .status-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .sidebar-about {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .sidebar-about:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .about-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* ===== MAIN ===== */
+    .main {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+      padding: 32px;
+      flex-direction: column;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .page-subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+      flex-shrink: 0;
+    }
+
+    /* ===== CARDS ===== */
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 16px 26px;
+      position: relative;
+    }
+
+    .card-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .card-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 14px;
+      font-size: 0.68rem;
+      color: rgba(100, 116, 139, 0.5);
+    }
+
+    .card-hint a {
+      color: rgba(59, 130, 246, 0.5);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .card:hover .card-hint {
+      color: var(--muted);
+    }
+
+    .card:hover .card-hint a {
+      color: var(--primary);
+    }
+
+    /* ホットキー */
+    .hotkey-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hotkey-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .hotkey-row-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .hotkey-keys {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .key {
+      background: #2D3748;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-bottom: 2px solid rgba(0, 0, 0, 0.4);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: 'Consolas', monospace;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+
+    .key-plus {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .key-unset {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-style: italic;
+      padding: 6px 4px;
+    }
+
+    /* モデルカード */
+    .model-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .model-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .model-badge {
+      display: inline-block;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    /* GPU */
+    .gpu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .gpu-badge.gpu {
+      color: #A78BFA;
+    }
+
+    .gpu-badge.cpu {
+      color: var(--warning);
+    }
+
+    .gpu-detail {
+      font-size: 0.78rem;
+      color: #C4B5FD;
+    }
+
+    .gpu-available {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #A78BFA;
+      background: rgba(167, 139, 250, 0.1);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      border-radius: 20px;
+      padding: 2px 8px;
+    }
+
+    /* ===== モデル一覧（ホーム） ===== */
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .model-list {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow-y: auto;
+      max-height: 96px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .model-row {
+      display: flex;
+      align-items: center;
+      padding: 7px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      transition: background 0.15s;
+    }
+
+    .model-row:last-child {
+      border-bottom: none;
+    }
+
+    .model-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .model-row-icon {
+      font-size: 1rem;
+      width: 24px;
+      text-align: center;
+    }
+
+    .model-row-info {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .model-row-name {
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .model-row-desc {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .model-row-size {
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 60px;
+      text-align: right;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .tag-active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .tag-installed {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--primary);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .tag-available {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* ===== 履歴 ===== */
+    .history-list {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      padding: 8px 20px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .history-row:last-child {
+      border-bottom: none;
+    }
+
+    .history-time {
+      font-size: 0.75rem;
+      color: var(--muted);
+      width: 48px;
+      flex-shrink: 0;
+    }
+
+    .history-text {
+      font-size: 0.85rem;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-duration {
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* ===== モデル管理テーブル ===== */
+    .model-table {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    .model-table table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .model-table thead th {
+      padding: 10px 16px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .model-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    .model-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .model-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .model-table tbody td {
+      padding: 12px 16px;
+      vertical-align: middle;
+    }
+
+    .col-model {
+      width: auto;
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    .col-size {
+      width: 90px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .col-status {
+      width: 100px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .col-action {
+      width: 120px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .col-delete {
+      width: 60px;
+      text-align: center;
+    }
+
+    .model-table thead th {
+      text-align: left;
+    }
+
+    .model-table thead th.col-size,
+    .model-table thead th.col-status,
+    .model-table thead th.col-action,
+    .model-table thead th.col-delete {
+      text-align: center;
+    }
+
+    .model-table tbody td:nth-child(2),
+    .model-table tbody td:nth-child(3),
+    .model-table tbody td:nth-child(4),
+    .model-table tbody td:nth-child(5) {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .model-info-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .model-info-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .model-size {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    .status-active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-installed {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--primary);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .status-none {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-downloading {
+      background: rgba(251, 191, 36, 0.1);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .btn-downloading {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-use {
+      display: block;
+      margin: 0 auto;
+      background: var(--primary);
+      color: white;
+      width: 100px;
+      text-align: center;
+      white-space: nowrap;
+      padding: 6px 0;
+    }
+
+    .btn-using {
+      display: block;
+      margin: 0 auto;
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      cursor: default;
+      width: 100px;
+      text-align: center;
+      white-space: nowrap;
+      padding: 6px 0;
+    }
+
+    .btn-using:hover {
+      opacity: 1;
+      transform: none;
+    }
+
+    .btn-download {
+      display: block;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 100px;
+      text-align: center;
+      white-space: nowrap;
+      padding: 6px 0;
+    }
+
+    .btn-cancel {
+      display: block;
+      margin: 0 auto;
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      width: 100px;
+      text-align: center;
+      white-space: nowrap;
+      padding: 6px 0;
+    }
+
+    .btn-delete {
+      display: block;
+      margin: 0 auto;
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      width: 48px;
+      text-align: center;
+      white-space: nowrap;
+      padding: 6px 0;
+    }
+
+    .btn-guide {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      vertical-align: middle;
+      margin-left: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      width: 120px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 2px;
+      width: 45%;
+      animation: downloading 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes downloading {
+      from {
+        width: 40%;
+      }
+
+      to {
+        width: 50%;
+      }
+    }
+
+    .progress-text {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .recommended-badge {
+      font-size: 0.68rem;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 20px;
+      padding: 1px 7px 1px 0;
+      font-weight: 600;
+    }
+
+    /* カスタムモデル */
+    .custom-model-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      flex-shrink: 0;
+    }
+
+    .custom-model-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .custom-path-display {
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    .custom-model-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .path-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .path-input:focus {
+      border-color: var(--primary);
+    }
+
+    .path-input::placeholder {
+      color: var(--muted);
+    }
+
+    .btn-folder {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      white-space: nowrap;
+    }
+
+    .btn-apply {
+      background: var(--primary);
+      color: white;
+      padding: 8px 16px;
+      white-space: nowrap;
+    }
+
+    /* ===== 設定・ログ スケルトン ===== */
+    .skeleton-msg {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--muted);
+    }
+
+    .skeleton-icon {
+      font-size: 3rem;
+      opacity: 0.3;
+    }
+
+    .skeleton-text {
+      font-size: 0.9rem;
+      opacity: 0.5;
+    }
+
+    /* ===== ログ画面 ===== */
+    .log-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .log-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 16px;
+      margin-bottom: -1px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .log-tab:hover {
+      color: var(--text);
+    }
+
+    .log-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .btn-clear {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 12px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .btn-clear:hover {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .log-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .log-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 認識履歴 */
+    .history-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+
+    .history-row:last-child {
+      border-bottom: none;
+    }
+
+    .history-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .history-time {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* デバッグログ */
+    .debug-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 16px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.78rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.12s;
+    }
+
+    .debug-line:last-child {
+      border-bottom: none;
+    }
+
+    .debug-line:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .debug-time {
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .debug-level {
+      font-weight: 700;
+      white-space: nowrap;
+      width: 40px;
+      text-align: center;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-size: 0.7rem;
+    }
+
+    .level-debug {
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .level-info {
+      color: #60A5FA;
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .level-warn {
+      color: var(--warning);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .level-err {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .debug-msg {
+      color: var(--text);
+      opacity: 0.85;
+    }
+
+    /* ===== スクロールバー ===== */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* ===== 設定画面 ===== */
+    .settings-section {
+      margin-bottom: 28px;
+    }
+
+    .settings-section-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .settings-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px 14px 20px;
+      gap: 20px;
+    }
+
+    .settings-divider {
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    .settings-label {
+      flex: 1;
+    }
+
+    .settings-label-main {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .settings-label-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .settings-control {
+      flex-shrink: 0;
+    }
+
+    .settings-select {
+      background: #1E293B;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+      min-width: 160px;
+    }
+
+    .settings-select option {
+      background: #1E293B;
+      color: var(--text);
+    }
+
+    .settings-select:focus {
+      border-color: var(--primary);
+    }
+
+    .settings-row-sub {
+      padding: 8px 24px 8px 20px;
+      opacity: 1;
+    }
+
+    .settings-row-sub .settings-label-main {
+      font-size: 0.82rem;
+    }
+
+    .settings-select-sm {
+      min-width: 130px;
+      font-size: 0.82rem;
+      padding: 5px 8px;
+    }
+
+    .hotkey-picker {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hotkey-display-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hotkey-display-row.listening .key {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+      animation: blink 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes blink {
+      from {
+        opacity: 1;
+      }
+
+      to {
+        opacity: 0.5;
+      }
+    }
+
+    .btn-change {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 5px 14px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-change:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .capture-hint {
+      font-size: 0.72rem;
+      color: transparent;
+      margin-top: 4px;
+      transition: color 0.2s;
+      height: 16px;
+    }
+
+    .capture-hint.visible {
+      color: var(--primary);
+    }
+
+    /* トグル */
+    .toggle {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1px solid var(--border);
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 2px;
+      background: var(--muted);
+      border-radius: 50%;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle input:checked+.toggle-slider {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+    }
+
+    .toggle input:checked+.toggle-slider::before {
+      transform: translateX(20px);
+      background: var(--accent);
+    }
+
+    .btn-save {
+      background: var(--primary);
+      color: white;
+      padding: 10px 32px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn-save:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    /* ===== About モーダル ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 40px;
+      width: 400px;
+      text-align: center;
+    }
+
+    .modal-logo {
+      margin-bottom: 12px;
+    }
+
+    .modal-logo img {
+      width: 72px;
+      height: 72px;
+    }
+
+    .modal-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .modal-version {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .modal-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .modal-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .modal-line a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .modal-close {
+      margin-top: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <img src="../assets/kotoba-whisper-ime.png" alt="icon">
+      <div>
+        <div class="app-name">KotobaWhisperIME</div>
+        <div class="app-version" id="app-version">v2.0.0</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="home">
+        <span class="nav-icon">🏠</span> ホーム
+      </div>
+      <div class="nav-desc">現在の状態・統計</div>
+
+      <div class="nav-item" data-page="models">
+        <span class="nav-icon">🧠</span> モデル管理
+      </div>
+      <div class="nav-desc">ダウンロード・切り替え</div>
+
+      <div class="nav-item" data-page="dict">
+        <span class="nav-icon">📝</span> よく使う言葉
+      </div>
+      <div class="nav-desc">ユーザー辞書・精度向上</div>
+
+      <div class="nav-item" data-page="settings">
+        <span class="nav-icon">⚙️</span> 設定
+      </div>
+      <div class="nav-desc">ホットキー・動作設定</div>
+
+      <div class="nav-item" data-page="log">
+        <span class="nav-icon">📋</span> ログ
+      </div>
+      <div class="nav-desc">認識履歴・デバッグ</div>
+    </nav>
+
+    <div class="sidebar-status">
+      <span class="status-dot"></span>
+      <span class="status-text">待機中</span>
+    </div>
+
+    <div class="sidebar-about" id="howto-btn">
+      <div class="about-row">
+        <span>📖</span> 使い方
+      </div>
+    </div>
+
+    <div class="sidebar-about" id="about-btn">
+      <div class="about-row">
+        <span>ℹ️</span> About
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGES ===== -->
+  <div class="main">
+
+    <!-- ホーム -->
+    <div class="page active" id="page-home">
+      <div class="page-title">ホーム</div>
+      <div class="page-subtitle">KotobaWhisperIME は起動中です。ホットキーを押して話しかけてください。</div>
+
+      <div class="cards-row">
+        <div class="card">
+          <div class="card-label">ホットキー</div>
+          <div class="hotkey-group">
+            <div class="hotkey-row">
+              <span class="hotkey-row-label">録音</span>
+              <span id="home-hotkey-record" class="hotkey-keys">
+                <div class="key">Ctrl</div><span class="key-plus">+</span>
+                <div class="key">Space</div>
+              </span>
+            </div>
+            <div class="hotkey-row">
+              <span class="hotkey-row-label">Enter送信</span>
+              <span id="home-hotkey-enter" class="hotkey-keys"><span class="key-unset">― 未設定 ―</span></span>
+            </div>
+          </div>
+          <div class="card-hint">変更するには <a class="nav-link" data-page="settings">設定</a> へ</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">使用中モデル</div>
+          <div class="model-name" id="home-model-name">Kotoba-Whisper v2.0</div>
+          <div class="model-badge">⭐ 推奨</div>
+          <div class="card-hint">変更するには <a class="nav-link" data-page="models">モデル管理</a> へ</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">推論デバイス</div>
+          <div class="gpu-badge gpu" id="home-device-badge">🟣 GPU モード</div>
+          <div class="gpu-detail" id="home-gpu-detail"></div>
+          <div class="card-hint">変更するには <a class="nav-link" data-page="settings">設定</a> へ</div>
+        </div>
+      </div>
+
+      <div class="section-title">インストール済みモデル</div>
+      <div class="model-list" id="home-model-list"></div>
+
+      <div class="section-title">最近の認識履歴</div>
+      <div class="history-list" id="home-history-list">
+        <div class="history-row">
+          <div class="history-text" style="color:var(--muted);">まだ認識履歴がありません</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- モデル管理 -->
+    <div class="page" id="page-models">
+      <div class="page-title">モデル管理 <button class="btn btn-guide" id="model-guide-btn">❓ モデルの選び方</button></div>
+      <div class="page-subtitle">使用するモデルをダウンロード・切り替えできます。モデルは初回のみダウンロードが必要です。</div>
+
+      <div class="model-table">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-model">モデル</th>
+              <th class="col-size">サイズ</th>
+              <th class="col-status">ステータス</th>
+              <th class="col-action"></th>
+              <th class="col-delete"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-model-id="K-Nakashin/kotoba-whisper-v2.1-faster-fp32">
+              <td>
+                <div class="model-info-name">Kotoba-Whisper v2.1 FP32 <span class="recommended-badge">⭐ 推奨</span></div>
+                <div class="model-info-desc">日本語特化 · 句読点対応 · 最高精度</div>
+              </td>
+              <td class="model-size">〜3.0GB</td>
+              <td class="model-status-cell"><span class="status-badge status-none">未取得</span></td>
+              <td class="model-action-cell"><button class="btn btn-download">ダウンロード</button></td>
+              <td></td>
+            </tr>
+            <tr data-model-id="K-Nakashin/kotoba-whisper-v2.1-faster-fp16">
+              <td>
+                <div class="model-info-name">Kotoba-Whisper v2.1 FP16</div>
+                <div class="model-info-desc">日本語特化 · 句読点対応 · 軽量版</div>
+              </td>
+              <td class="model-size">〜1.5GB</td>
+              <td class="model-status-cell"><span class="status-badge status-none">未取得</span></td>
+              <td class="model-action-cell"><button class="btn btn-download">ダウンロード</button></td>
+              <td></td>
+            </tr>
+            <tr data-model-id="kotoba-tech/kotoba-whisper-v1.0-faster">
+              <td>
+                <div class="model-info-name">Kotoba-Whisper v1.0 FP16</div>
+                <div class="model-info-desc">日本語特化 · CPU向け軽量版</div>
+              </td>
+              <td class="model-size">〜150MB</td>
+              <td class="model-status-cell"><span class="status-badge status-none">未取得</span></td>
+              <td class="model-action-cell"><button class="btn btn-download">ダウンロード</button></td>
+              <td></td>
+            </tr>
+            <tr data-model-id="Systran/faster-whisper-large-v3">
+              <td>
+                <div class="model-info-name">Whisper Large-v3</div>
+                <div class="model-info-desc">OpenAI公式 · 多言語対応・ハイエンドGPU推奨</div>
+              </td>
+              <td class="model-size">〜3.0GB</td>
+              <td class="model-status-cell"><span class="status-badge status-none">未取得</span></td>
+              <td class="model-action-cell"><button class="btn btn-download">ダウンロード</button></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="model-info-name">カスタムモデル</div>
+                <div class="model-info-desc custom-path-display">パス未選択</div>
+              </td>
+              <td><button class="btn btn-folder" style="width:100%;">📁 選択</button></td>
+              <td><span class="status-badge status-none" id="custom-status">未設定</span></td>
+              <td><button class="btn btn-use" id="custom-use-btn" disabled
+                  style="opacity:0.3; cursor:default;">使用する</button></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div class="page" id="page-settings">
+      <div class="page-title">設定</div>
+      <div class="page-subtitle">ホットキーや動作の設定を変更できます。変更は自動的に保存されます。</div>
+
+      <div style="overflow-y:auto; flex:1; padding-right:4px;">
+
+        <!-- ホットキー設定 -->
+        <div class="settings-section">
+          <div class="settings-section-title">ホットキー設定</div>
+          <div class="settings-card">
+            <!-- 録音ホットキー -->
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">ホットキー</div>
+                <div class="settings-label-desc">長押し=録音、短押し=ショートカット（下記設定に従う）</div>
+              </div>
+              <div class="settings-control">
+                <div class="hotkey-picker">
+                  <div class="hotkey-display-row" id="hotkey-display">
+                    <div class="key">Ctrl</div>
+                    <span class="key-plus">+</span>
+                    <div class="key">Space</div>
+                  </div>
+                  <button class="btn-change" id="hotkey-capture">変更</button>
+                </div>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <!-- 押し方の動作 -->
+            <div class="settings-row settings-row-sub">
+              <div class="settings-label">
+                <div class="settings-label-main">長押し</div>
+              </div>
+              <div class="settings-control" style="font-size:0.85rem;">録音（固定）</div>
+            </div>
+            <div class="settings-row settings-row-sub">
+              <div class="settings-label">
+                <div class="settings-label-main">1回押し</div>
+              </div>
+              <div class="settings-control">
+                <select class="settings-select settings-select-sm" id="enter-press-1">
+                  <option value="none">なし</option>
+                  <option value="enter">Enter</option>
+                  <option value="shift-enter">Shift+Enter</option>
+                  <option value="ctrl-enter">Ctrl+Enter</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-row settings-row-sub">
+              <div class="settings-label">
+                <div class="settings-label-main">2回押し</div>
+              </div>
+              <div class="settings-control">
+                <select class="settings-select settings-select-sm" id="enter-press-2">
+                  <option value="none">なし</option>
+                  <option value="enter">Enter</option>
+                  <option value="shift-enter">Shift+Enter</option>
+                  <option value="ctrl-enter">Ctrl+Enter</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-row settings-row-sub">
+              <div class="settings-label">
+                <div class="settings-label-main">3回押し</div>
+              </div>
+              <div class="settings-control">
+                <select class="settings-select settings-select-sm" id="enter-press-3">
+                  <option value="none">なし</option>
+                  <option value="enter">Enter</option>
+                  <option value="shift-enter">Shift+Enter</option>
+                  <option value="ctrl-enter">Ctrl+Enter</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <!-- 専用Enterホットキー -->
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">Enter専用ホットキー</div>
+                <div class="settings-label-desc">有効時は上記と同じEnterショートカット動作をする別のホットキーを設定できます</div>
+              </div>
+              <div class="settings-control">
+                <label class="toggle">
+                  <input type="checkbox" id="same-key-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-row" id="enter-hotkey-row">
+              <div class="settings-label">
+                <div class="settings-label-main">専用ホットキー</div>
+              </div>
+              <div class="settings-control">
+                <div class="hotkey-picker">
+                  <div class="hotkey-display-row" id="enter-hotkey-display">
+                    <span class="key-unset">― 未設定 ―</span>
+                  </div>
+                  <button class="btn-change" id="enter-hotkey-capture">変更</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 推論デバイス -->
+        <div class="settings-section">
+          <div class="settings-section-title">推論デバイス</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">デバイス</div>
+                <div class="settings-label-desc">GPUが使えない場合は自動でCPUにフォールバックします</div>
+              </div>
+              <div class="settings-control">
+                <select class="settings-select" id="device-select">
+                  <option value="cuda">GPU (CUDA)（推奨）</option>
+                  <option value="cpu">CPU</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- サウンド -->
+        <div class="settings-section">
+          <div class="settings-section-title">サウンド</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">録音サウンド</div>
+                <div class="settings-label-desc">録音開始・終了時にサウンドを再生</div>
+              </div>
+              <div class="settings-control">
+                <label class="toggle">
+                  <input type="checkbox" id="sound-enabled-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-row" id="sound-type-row">
+              <div class="settings-label">
+                <div class="settings-label-main">サウンドタイプ</div>
+              </div>
+              <div class="settings-control" style="display:flex;gap:8px;align-items:center;">
+                <select class="settings-select settings-select-sm" id="sound-type-select">
+                  <option value="soft1">ソフト 1</option>
+                  <option value="soft2">ソフト 2</option>
+                  <option value="soft3">ソフト 3</option>
+                  <option value="soft4">ソフト 4</option>
+                  <option value="soft5">ソフト 5</option>
+                  <option value="hard1">ハード 1</option>
+                  <option value="hard2">ハード 2</option>
+                  <option value="hard3">ハード 3</option>
+                  <option value="hard4">ハード 4</option>
+                  <option value="hard5">ハード 5</option>
+                </select>
+                <button class="btn-change" id="sound-preview-btn">▶ 試聴</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- その他 -->
+        <div class="settings-section">
+          <div class="settings-section-title">その他</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">起動時にホーム画面を表示</div>
+                <div class="settings-label-desc">オフにするとトレイに常駐するだけで画面は出ません</div>
+              </div>
+              <div class="settings-control">
+                <label class="toggle">
+                  <input type="checkbox" id="show-on-startup-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">Windows起動時に自動起動</div>
+                <div class="settings-label-desc">レジストリに登録します。オフにすると自動的に削除されます</div>
+              </div>
+              <div class="settings-control">
+                <label class="toggle">
+                  <input type="checkbox" id="startup-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-row">
+              <div class="settings-label">
+                <div class="settings-label-main">デバッグログを保存</div>
+                <div class="settings-label-desc">問題発生時の調査用。通常はオフ推奨</div>
+              </div>
+              <div class="settings-control">
+                <label class="toggle">
+                  <input type="checkbox" id="debug-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+
+    <!-- ログ -->
+    <div class="page" id="page-log">
+      <div class="page-title">ログ</div>
+      <div class="page-subtitle">認識履歴とデバッグログを確認できます。再起動すると消去されます。</div>
+
+      <!-- タブ -->
+      <div class="log-tabs">
+        <button class="log-tab active" data-tab="history">📝 認識履歴</button>
+        <button class="log-tab" data-tab="debug">🔧 デバッグログ</button>
+        <button class="btn-clear" id="log-clear-btn">クリア</button>
+      </div>
+
+      <!-- 認識履歴 -->
+      <div class="log-panel active" id="log-history">
+        <div class="history-row"><span class="history-text" style="color:var(--muted);">まだ認識履歴がありません</span></div>
+      </div>
+
+      <!-- デバッグログ -->
+      <div class="log-panel" id="log-debug">
+        <div class="debug-line"><span class="debug-msg" style="color:var(--muted);">デバッグログは bootlog.txt を参照してください</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- よく使う言葉 -->
+    <div class="page" id="page-dict">
+      <div class="page-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>よく使う言葉 <button class="btn btn-guide" id="dict-guide-btn">❓ ヘルプ</button></span>
+        <span style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--muted);">
+          正規表現モード
+          <label class="toggle">
+            <input type="checkbox" id="dict-replace-regex">
+            <span class="toggle-slider"></span>
+          </label>
+        </span>
+      </div>
+      <div class="page-subtitle">認識後のテキストを自動的に置換するルールを登録します。</div>
+
+      <!-- 置換リスト -->
+      <div id="dict-panel-replace" style="display:block;">
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-label" style="margin-bottom:6px;">置換リスト</div>
+          <input type="text" id="dict-adv-from" placeholder="認識後の文字列（例：言葉ウィスパー）"
+            style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.9rem;outline:none;margin-bottom:6px;">
+          <input type="text" id="dict-adv-to" placeholder="置換後の文字列（例：kotoba-whisper）"
+            style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.9rem;outline:none;margin-bottom:6px;">
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary" id="dict-adv-rep-add-btn">追加</button>
+          </div>
+        </div>
+        <div id="dict-adv-rep-list" style="margin-top:4px;">
+          <div style="color:var(--muted);font-size:0.88rem;" id="dict-adv-rep-empty">まだ登録されていません</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 初回起動モーダル -->
+  <div class="modal-overlay" id="modal-first-run">
+    <div class="modal">
+      <div class="modal-name" style="font-size:1.1rem;">初回起動設定</div>
+      <hr class="modal-divider">
+      <div class="modal-line" style="text-align:center;color:var(--muted);font-size:0.88rem;line-height:1.6;">
+        Windows起動時に自動的に起動しますか？<br>
+        <span style="color:var(--primary);font-size:0.82rem;">推奨：はい（後から設定で変更できます）</span>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
+        <button class="btn btn-primary" id="modal-first-run-yes">はい</button>
+        <button class="btn" id="modal-first-run-no">いいえ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モデル未設定モーダル -->
+  <div class="modal-overlay" id="modal-no-model">
+    <div class="modal">
+      <div class="modal-name" style="font-size:1.1rem;">モデルが設定されていません</div>
+      <hr class="modal-divider">
+      <div class="modal-line" style="text-align:center;color:var(--muted);font-size:0.88rem;line-height:1.6;">
+        音声認識を使用するには<br>モデルをダウンロードして「使用する」に設定してください。<br>設定が完了するまでこの画面から移動できません。
+      </div>
+      <button class="modal-close" id="modal-no-model-close" style="margin-top:20px;">モデル管理を開く</button>
+    </div>
+  </div>
+
+  <!-- モデル選び方モーダル -->
+  <div class="modal-overlay" id="modal-model-guide">
+    <div class="modal" style="max-width:420px;text-align:left;">
+      <div class="modal-name" style="font-size:1.1rem;">モデルの選び方</div>
+      <hr class="modal-divider">
+      <div style="font-size:0.88rem;line-height:1.8;color:var(--muted);">
+        <div style="margin-bottom:12px;">
+          <span style="color:var(--text);font-weight:700;">🟣 Kotoba-Whisper v2.1 FP32</span><br>
+          VRAM が十分ある方向け。最高精度・句読点対応。<br>
+          <span style="font-size:0.82rem;">目安：VRAM 6GB 以上</span>
+        </div>
+        <div style="margin-bottom:12px;">
+          <span style="color:var(--text);font-weight:700;">🔵 Kotoba-Whisper v2.1 FP16</span><br>
+          VRAM が少なめの GPU 向け。精度はほぼ同等・軽量版。<br>
+          <span style="font-size:0.82rem;">目安：VRAM 4GB 以上</span>
+        </div>
+        <div style="margin-bottom:12px;">
+          <span style="color:var(--text);font-weight:700;">🟡 Kotoba-Whisper v1.0 FP16</span><br>
+          CPU でも動作。VRAM 消費最小。低スペック PC 向け。<br>
+          <span style="font-size:0.82rem;">目安：CPU 動作 / VRAM 2GB 以上</span>
+        </div>
+        <div>
+          <span style="color:var(--text);font-weight:700;">🌐 Whisper Large-v3</span><br>
+          英語・中国語など多言語対応。日本語以外を使いたい場合に。
+        </div>
+      </div>
+      <button class="modal-close" id="modal-model-guide-close" style="margin-top:20px;">閉じる</button>
+    </div>
+  </div>
+
+  <!-- よく使う言葉 ガイドモーダル -->
+  <div class="modal-overlay" id="modal-dict-guide">
+    <div class="modal" style="width:820px;max-width:90vw;max-height:80vh;overflow-y:auto;text-align:left;">
+      <div class="modal-name" style="font-size:1.1rem;">よく使う言葉 — ヘルプ</div>
+      <hr class="modal-divider">
+
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text);margin-bottom:6px;">置換リスト</div>
+      <div style="font-size:0.85rem;line-height:1.8;color:var(--muted);">
+        認識後のテキストを別の文字列に置換します。<br>
+        <span style="color:var(--text);">例：「けんとうし」→「検討し」（「遣唐使」と誤変換される場合の対策）</span><br>
+        <span style="color:var(--text);">例：「たかなし」→「小鳥遊」（読み方をひらがなで登録し、表記に変換）</span>
+      </div>
+
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text);margin-bottom:6px;margin-top:16px;">正規表現モード</div>
+      <div style="font-size:0.85rem;line-height:1.8;color:var(--muted);">
+        ONにすると「認識後の文字列」欄に正規表現パターンが使用できます。<br>
+        <span style="color:var(--text);">例：「(\d+)円」→「¥\1」</span><br>
+        正規表現の知識が必要です。不明な場合はOFFのままご使用ください。
+      </div>
+      <button class="modal-close" id="modal-dict-guide-close" style="margin-top:20px;">閉じる</button>
+    </div>
+  </div>
+
+  <!-- About モーダル -->
+  <div class="modal-overlay" id="modal-about">
+    <div class="modal">
+      <div class="modal-logo"><img src="../assets/kotoba-whisper-ime.png" alt="icon"></div>
+      <div class="modal-name">KotobaWhisperIME</div>
+      <div class="modal-version" id="modal-version">v2.0.0</div>
+      <hr class="modal-divider">
+      <div class="modal-line">© 2025 K.Nakashin</div>
+      <div class="modal-line"><a href="#" onclick="openExternal('https://x.com/usf_theory');return false;">𝕏
+          @usf_theory</a></div>
+      <div class="modal-line" style="margin-top:8px;"><a href="#"
+          onclick="openExternal('https://k-nakashin.github.io/KotobaWhisperIME/');return false;">公式WEBサイト</a></div>
+      <div class="modal-line">Powered by Kotoba-Whisper / faster-whisper</div>
+      <hr class="modal-divider">
+      <div class="modal-line" style="font-size:0.78rem;color:var(--muted);text-align:left;line-height:1.7;">
+        This software uses <a href="#" onclick="openExternal('https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0');return false;">Kotoba-Whisper</a> by Kotoba Technologies, Inc.<br>
+        Licensed under the <a href="#" onclick="openExternal('https://creativecommons.org/licenses/by-nc/4.0/');return false;">CC BY-NC 4.0 License</a>.<br>
+        Uses <a href="#" onclick="openExternal('https://github.com/SYSTRAN/faster-whisper');return false;">faster-whisper</a> by SYSTRAN, licensed under the MIT License.
+      </div>
+      <button class="modal-close" id="modal-close">閉じる</button>
+    </div>
+  </div>
+
+  <script>
+    let _modelReady = false; // モデルが設定・インストール済みか
+
+    // ページ切り替え
+    function openExternal(url) {
+      if (window.pywebview) {
+        window.pywebview.api.open_url(url);
+      }
+    }
+
+    function navigateTo(pageId) {
+      // モデル未設定なら models 画面以外ブロック
+      if (!_modelReady && pageId !== 'models' && !window._screenshotMode) {
+        document.getElementById('modal-no-model').classList.add('open');
+        return;
+      }
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.page === pageId);
+      });
+      document.querySelectorAll('.page').forEach(el => {
+        el.classList.toggle('active', el.id === 'page-' + pageId);
+      });
+      if (pageId === 'home' && window.pywebview) {
+        window.pywebview.api.get_history().then(json => {
+          updateHomeHistory(JSON.parse(json));
+        });
+      }
+      if (pageId === 'dict' && window.pywebview) {
+        dictLoad();
+      }
+    }
+
+    function updateHomeHistory(history) {
+      const list = document.getElementById('home-history-list');
+      if (!list) return;
+      if (history.length === 0) {
+        list.innerHTML = '<div class="history-row"><div class="history-text" style="color:var(--muted);">まだ認識履歴がありません</div></div>';
+        return;
+      }
+      list.innerHTML = history.map(h => `
+      <div class="history-row">
+        <div class="history-time">${h.time}</div>
+        <div class="history-text">${h.text}</div>
+      </div>
+    `).join('');
+    }
+
+    document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+      el.addEventListener('click', () => navigateTo(el.dataset.page));
+    });
+
+    document.querySelectorAll('.nav-link[data-page]').forEach(el => {
+      el.addEventListener('click', (e) => { e.preventDefault(); navigateTo(el.dataset.page); });
+    });
+
+    // カスタムモデル フォルダ選択
+    document.querySelector('.btn-folder').addEventListener('click', () => {
+      if (!window.pywebview) return;
+      window.pywebview.api.browse_folder().then(res => {
+        const r = JSON.parse(res);
+        if (r.error) { showToast(r.error, true); return; }
+        if (!r.path) return;  // キャンセル
+        // パスはAPI側で保存済み → get_models で再取得して反映
+        loadAll();
+      });
+    });
+
+    // ログタブ切り替え
+    document.querySelectorAll('.log-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.log-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.log-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('log-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.getElementById('log-clear-btn').addEventListener('click', () => {
+      const activePanel = document.querySelector('.log-panel.active');
+      if (activePanel) activePanel.innerHTML = '';
+    });
+
+    // ホットキーキャプチャ
+    const captureBtn = document.getElementById('hotkey-capture');
+    const hotkeyDisplay = document.getElementById('hotkey-display');
+    let capturing = false;
+
+    let prevHTML = hotkeyDisplay.innerHTML;
+
+    captureBtn.addEventListener('click', () => {
+      if (capturing) {
+        capturing = false;
+        captureBtn.textContent = '変更';
+        hotkeyDisplay.classList.remove('listening');
+        hotkeyDisplay.innerHTML = prevHTML;
+        window.pywebview?.api.set_hotkey_listening(true);
+        return;
+      }
+      prevHTML = hotkeyDisplay.innerHTML;
+      capturing = true;
+      hotkeyDisplay.classList.add('listening');
+      hotkeyDisplay.innerHTML = '<div class="key" style="opacity:0.5;">…</div>';
+      captureBtn.textContent = 'キャンセル';
+      window.pywebview?.api.set_hotkey_listening(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!capturing) return;
+      e.preventDefault();
+      const modKeys = ['Control', 'Alt', 'Shift', 'Meta'];
+      if (modKeys.includes(e.key)) return;
+
+      const mods = [];
+      if (e.ctrlKey) mods.push('Ctrl');
+      if (e.altKey) mods.push('Alt');
+      if (e.shiftKey) mods.push('Shift');
+      const mainKey = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+
+      let html = '';
+      mods.forEach(m => { html += `<div class="key">${m}</div><span class="key-plus">+</span>`; });
+      html += `<div class="key">${mainKey}</div>`;
+
+      hotkeyDisplay.innerHTML = html;
+      hotkeyDisplay.classList.remove('listening');
+      captureBtn.textContent = '変更';
+      capturing = false;
+      window.pywebview?.api.set_hotkey_listening(true);
+      pendingHotkey = {
+        modifier: mods.length > 0 ? mods.map(m => m.toLowerCase()).join('+') : 'none',
+        key: mainKey.toLowerCase()
+      };
+      autoSaveSettings();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (capturing && e.target !== captureBtn) {
+        hotkeyDisplay.classList.remove('listening');
+        captureBtn.textContent = '変更';
+        capturing = false;
+        hotkeyDisplay.innerHTML = prevHTML;
+        window.pywebview?.api.set_hotkey_listening(true);
+      }
+    });
+
+    // 録音キーと同じキーを使用トグル
+    const sameKeyToggle = document.getElementById('same-key-toggle');
+    const enterHotkeyRow = document.getElementById('enter-hotkey-capture').closest('.settings-row');
+
+    function updateEnterHotkeyState() {
+      const enabled = document.getElementById('same-key-toggle')?.checked;
+      const row = document.getElementById('enter-hotkey-row');
+      if (row) {
+        row.style.opacity = enabled ? '1' : '0.35';
+        row.style.pointerEvents = enabled ? 'auto' : 'none';
+      }
+    }
+
+    sameKeyToggle.addEventListener('change', () => { updateEnterHotkeyState(); autoSaveSettings(); });
+    updateEnterHotkeyState();
+
+    // サウンド設定
+    function updateSoundTypeState() {
+      const enabled = document.getElementById('sound-enabled-toggle')?.checked;
+      const row = document.getElementById('sound-type-row');
+      if (row) {
+        row.style.opacity = enabled ? '1' : '0.35';
+        row.style.pointerEvents = enabled ? 'auto' : 'none';
+      }
+    }
+    document.getElementById('sound-enabled-toggle')?.addEventListener('change', () => { updateSoundTypeState(); autoSaveSettings(); });
+    document.getElementById('sound-type-select')?.addEventListener('change', autoSaveSettings);
+    document.getElementById('sound-preview-btn')?.addEventListener('click', () => {
+      const t = document.getElementById('sound-type-select')?.value || 'soft1';
+      if (window.pywebview) window.pywebview.api.preview_sound(t);
+    });
+
+    // Enterホットキーキャプチャ
+    const enterCaptureBtn = document.getElementById('enter-hotkey-capture');
+    const enterDisplay = document.getElementById('enter-hotkey-display');
+    let enterCapturing = false;
+
+    let enterPrevHTML = enterDisplay.innerHTML;
+
+    enterCaptureBtn.addEventListener('click', () => {
+      if (enterCapturing) {
+        enterCapturing = false;
+        enterCaptureBtn.textContent = '変更';
+        enterDisplay.classList.remove('listening');
+        enterDisplay.innerHTML = enterPrevHTML;
+        window.pywebview?.api.set_hotkey_listening(true);
+        return;
+      }
+      enterPrevHTML = enterDisplay.innerHTML;
+      enterCapturing = true;
+      enterDisplay.classList.add('listening');
+      enterDisplay.innerHTML = '<div class="key" style="opacity:0.5;">…</div>';
+      enterCaptureBtn.textContent = 'キャンセル';
+      window.pywebview?.api.set_hotkey_listening(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!enterCapturing) return;
+      e.preventDefault();
+      if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+      const mods = [];
+      if (e.ctrlKey) mods.push('Ctrl');
+      if (e.altKey) mods.push('Alt');
+      if (e.shiftKey) mods.push('Shift');
+      const mainKey = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+      let html = '';
+      mods.forEach(m => { html += `<div class="key">${m}</div><span class="key-plus">+</span>`; });
+      html += `<div class="key">${mainKey}</div>`;
+      enterDisplay.innerHTML = html;
+      enterDisplay.classList.remove('listening');
+      enterCaptureBtn.textContent = '変更';
+      enterCapturing = false;
+      window.pywebview?.api.set_hotkey_listening(true);
+      const newMod = mods.length > 0 ? mods.map(m => m.toLowerCase()).join('+') : 'none';
+      const newKey = mainKey.toLowerCase();
+      const recMod = (lastSavedCfg?.hotkey_modifier || '').toLowerCase();
+      const recKey = (lastSavedCfg?.hotkey_key || '').toLowerCase();
+      if (newMod === recMod && newKey === recKey) {
+        alert('録音ホットキーと同じキーは設定できません。');
+        return;
+      }
+      pendingEnterHotkey = { modifier: newMod, key: newKey };
+      autoSaveSettings();
+    });
+
+    // ============================================================
+    // pywebview API 連携
+    // ============================================================
+
+    // キー表示HTML生成ヘルパー
+    function hotkeyHTML(modifier, key) {
+      if (!key) return '<span class="key-unset">― 未設定 ―</span>';
+      let parts = [];
+      if (modifier && modifier !== 'none') {
+        modifier.split('+').forEach(m => {
+          const label = m.charAt(0).toUpperCase() + m.slice(1);
+          parts.push(`<div class="key">${label}</div>`);
+        });
+      }
+      const k = key === 'space' ? 'Space' : key.length === 1 ? key.toUpperCase() : key;
+      parts.push(`<div class="key">${k}</div>`);
+      return parts.join('<span class="key-plus">+</span>');
+    }
+
+    // ホーム画面を実データで更新
+    function updateHome(cfg) {
+      // ホットキー
+      document.getElementById('home-hotkey-record').innerHTML =
+        hotkeyHTML(cfg.hotkey_modifier, cfg.hotkey_key);
+      const enterEl = document.getElementById('home-hotkey-enter');
+      if (cfg.enter_hotkey_modifier || cfg.enter_hotkey_key) {
+        enterEl.innerHTML = hotkeyHTML(cfg.enter_hotkey_modifier, cfg.enter_hotkey_key);
+      } else {
+        enterEl.innerHTML = '<span class="key-unset">― 未設定 ―</span>';
+      }
+      // モデル
+      document.getElementById('home-model-name').textContent = cfg.model_name || cfg.model_id || '—';
+      // デバイス
+      const isGpu = cfg.device === 'cuda' || cfg.device === 'gpu';
+      const modelId = (cfg.model_id || '').toLowerCase();
+      const quantLabel = isGpu
+        ? (modelId.includes('fp32') || modelId.includes('float32') ? ' / float32'
+          : modelId.includes('fp16') || modelId.includes('float16') ? ' / float16'
+            : '')
+        : ' / int8';
+      document.getElementById('home-device-badge').className = 'gpu-badge ' + (isGpu ? 'gpu' : 'cpu');
+      document.getElementById('home-device-badge').textContent = (isGpu ? '🟣 GPU モード' : '🟡 CPU モード') + quantLabel;
+      const gpuDetail = document.getElementById('home-gpu-detail');
+      if (gpuDetail) {
+        if (cfg.gpu_info) {
+          const g = cfg.gpu_info;
+          gpuDetail.innerHTML = `${g.name}<br>VRAM: ${g.vram_used_mb}MB / ${g.vram_total_mb}MB<br><span style="color:var(--muted);font-size:0.72rem;">モデルロード時スナップショット</span>`;
+        } else {
+          gpuDetail.textContent = '';
+        }
+      }
+    }
+
+    // ホームのインストール済みモデルリストを更新
+    function updateHomeModels(models) {
+      window.pywebview?.api.debug_log('updateHomeModels: ' + JSON.stringify(models.map(m => m.name + '=' + m.installed)));
+      const list = document.getElementById('home-model-list');
+      if (!list) return;
+      const installed = models.filter(m => m.installed);
+      if (installed.length === 0) {
+        list.innerHTML = '<div class="model-row"><div class="model-row-info"><div class="model-row-name" style="color:var(--muted);">モデルが見つかりません</div></div></div>';
+        return;
+      }
+      list.innerHTML = installed.map(m => `
+      <div class="model-row">
+        <div class="model-row-icon">🧠</div>
+        <div class="model-row-info">
+          <div class="model-row-name">${m.name}</div>
+        </div>
+        <span class="tag ${m.active ? 'tag-active' : 'tag-installed'}">${m.active ? '使用中' : '取得済み'}</span>
+      </div>
+    `).join('');
+    }
+
+    // モデル管理画面を実データで更新
+    function updateModels(models) {
+      // カスタムモデル行の更新
+      const customM = models.find(m => m.id === 'custom');
+      if (customM) {
+        const status = document.getElementById('custom-status');
+        const useBtn = document.getElementById('custom-use-btn');
+        document.querySelector('.custom-path-display').textContent = customM.path || 'パス未選択';
+        if (customM.active) {
+          status.textContent = '● 使用中'; status.className = 'status-badge status-active';
+          useBtn.className = 'btn btn-using'; useBtn.textContent = '✓ 使用中';
+          useBtn.disabled = true; useBtn.style.opacity = ''; useBtn.style.cursor = ''; useBtn.onclick = null;
+        } else if (customM.installed) {
+          status.textContent = '✓ 取得済み'; status.className = 'status-badge status-installed';
+          useBtn.className = 'btn btn-use'; useBtn.textContent = '使用する';
+          useBtn.disabled = false; useBtn.style.opacity = '1'; useBtn.style.cursor = 'pointer';
+          useBtn.onclick = () => switchModel('custom');
+        } else {
+          status.textContent = customM.path ? '✗ 無効' : '未設定';
+          status.className = 'status-badge status-none';
+          useBtn.className = 'btn btn-use'; useBtn.textContent = '使用する';
+          useBtn.disabled = true; useBtn.style.opacity = '0.3'; useBtn.style.cursor = 'default'; useBtn.onclick = null;
+        }
+      }
+
+      models.forEach(m => {
+        const row = document.querySelector(`tr[data-model-id="${m.id}"]`);
+        if (!row) return;
+        const statusCell = row.querySelector('.model-status-cell');
+        const actionCell = row.querySelector('.model-action-cell');
+        const deleteCell = actionCell?.parentElement?.lastElementChild;
+
+        if (m.active) {
+          statusCell.innerHTML = '<span class="status-badge status-active">● 使用中</span>';
+          actionCell.innerHTML = '<button class="btn btn-using" disabled>✓ 使用中</button>';
+          if (deleteCell && deleteCell !== actionCell)
+            deleteCell.innerHTML = '<button class="btn btn-delete" onclick="deleteModel(\'' + m.id + '\')">削除</button>';
+        } else if (m.installed) {
+          statusCell.innerHTML = '<span class="status-badge status-installed">✓ 取得済み</span>';
+          actionCell.innerHTML = `<button class="btn btn-use" onclick="switchModel('${m.id}')">使用する</button>`;
+          if (deleteCell && deleteCell !== actionCell)
+            deleteCell.innerHTML = '<button class="btn btn-delete" onclick="deleteModel(\'' + m.id + '\')">削除</button>';
+        } else {
+          statusCell.innerHTML = '<span class="status-badge status-none">未取得</span>';
+          actionCell.innerHTML = `<button class="btn btn-download" onclick="downloadModel('${m.id}')">ダウンロード</button>`;
+          if (deleteCell && deleteCell !== actionCell)
+            deleteCell.innerHTML = '';
+        }
+      });
+    }
+
+    // 設定画面を実データで更新
+    function updateSettings(cfg) {
+      _updatingSettings = true;
+      lastSavedCfg = cfg;
+      // 録音ホットキー表示
+      document.getElementById('hotkey-display').innerHTML =
+        hotkeyHTML(cfg.hotkey_modifier, cfg.hotkey_key);
+      // Enterホットキー表示
+      document.getElementById('enter-hotkey-display').innerHTML =
+        hotkeyHTML(cfg.enter_hotkey_modifier, cfg.enter_hotkey_key);
+      // 共用スイッチ
+      const sameToggle = document.getElementById('same-key-toggle');
+      if (sameToggle) sameToggle.checked = !!cfg.enter_dedicated;
+      // 1〜3回押し
+      const p1 = document.getElementById('enter-press-1');
+      const p2 = document.getElementById('enter-press-2');
+      const p3 = document.getElementById('enter-press-3');
+      if (p1) p1.value = cfg.enter_press_1 || 'none';
+      if (p2) p2.value = cfg.enter_press_2 || 'enter';
+      if (p3) p3.value = cfg.enter_press_3 || 'shift-enter';
+      // デバイス選択
+      const deviceSel = document.getElementById('device-select');
+      if (deviceSel) deviceSel.value = cfg.device || 'cpu';
+      // 起動時表示
+      const showOnStartupToggle = document.getElementById('show-on-startup-toggle');
+      if (showOnStartupToggle) showOnStartupToggle.checked = cfg.show_on_startup !== false;
+      // スタートアップ
+      const startupToggle = document.getElementById('startup-toggle');
+      if (startupToggle) startupToggle.checked = !!cfg.startup;
+      // デバッグログ
+      const debugToggle = document.getElementById('debug-toggle');
+      if (debugToggle) debugToggle.checked = !!cfg.debug_log;
+      // サウンド
+      const soundToggle = document.getElementById('sound-enabled-toggle');
+      if (soundToggle) soundToggle.checked = cfg.sound_enabled !== false;
+      const soundTypeSel = document.getElementById('sound-type-select');
+      if (soundTypeSel) soundTypeSel.value = cfg.sound_type || 'soft1';
+      updateSoundTypeState();
+      // 共用スイッチ状態を反映
+      updateEnterHotkeyState();
+      // changeイベントが同期的に発火し終わるまで待ってからフラグを解除
+      setTimeout(() => { _updatingSettings = false; }, 0);
+    }
+
+    // 設定保存
+    function autoSaveSettings() {
+      if (!window.pywebview) return;
+      if (_updatingSettings) return;
+      window.pywebview.api.get_config().then(cfgJson => {
+        const cfg = JSON.parse(cfgJson);
+        if (pendingHotkey) {
+          cfg.hotkey_modifier = pendingHotkey.modifier;
+          cfg.hotkey_key = pendingHotkey.key;
+          pendingHotkey = null;
+        }
+        if (pendingEnterHotkey !== undefined) {
+          cfg.enter_hotkey_modifier = pendingEnterHotkey ? pendingEnterHotkey.modifier : null;
+          cfg.enter_hotkey_key = pendingEnterHotkey ? pendingEnterHotkey.key : null;
+          pendingEnterHotkey = undefined;
+        }
+        cfg.enter_dedicated = !!document.getElementById('same-key-toggle')?.checked;
+        cfg.enter_press_1 = document.getElementById('enter-press-1')?.value || 'none';
+        cfg.enter_press_2 = document.getElementById('enter-press-2')?.value || 'none';
+        cfg.enter_press_3 = document.getElementById('enter-press-3')?.value || 'none';
+        cfg.device = document.getElementById('device-select')?.value || cfg.device;
+        cfg.show_on_startup = !!document.getElementById('show-on-startup-toggle')?.checked;
+        cfg.startup = !!document.getElementById('startup-toggle')?.checked;
+        cfg.debug_log = !!document.getElementById('debug-toggle')?.checked;
+        cfg.sound_enabled = !!document.getElementById('sound-enabled-toggle')?.checked;
+        cfg.sound_type = document.getElementById('sound-type-select')?.value || 'soft1';
+        return window.pywebview.api.save_config(JSON.stringify(cfg));
+      }).then(res => {
+        const r = JSON.parse(res);
+        if (r.ok) { showToast('設定を保存しました'); loadAll(); }
+        else showToast('保存失敗: ' + r.error, true);
+      }).catch(e => {
+        showToast('保存エラー: ' + e, true);
+      });
+    }
+
+    // モデル切り替え
+    function switchModel(modelId) {
+      if (!window.pywebview) return;
+      // ボタンを切替中表示に
+      const row = document.querySelector(`tr[data-model-id="${modelId}"]`);
+      if (row) {
+        row.querySelector('.model-action-cell').innerHTML =
+          '<button class="btn btn-downloading" disabled>切替中...</button>';
+        row.querySelector('.model-status-cell').innerHTML =
+          '<span class="status-badge status-downloading">⏳ 切替中</span>';
+      }
+      window.pywebview.api.switch_model(modelId).then(() => {
+        // onModelReady が発火したら loadAll() + トーストが出る
+      });
+    }
+
+    // モデルダウンロード
+    function downloadModel(modelId) {
+      if (!window.pywebview) return;
+      // ボタンをダウンロード中表示に
+      const row = document.querySelector(`tr[data-model-id="${modelId}"]`);
+      if (row) {
+        row.querySelector('.model-status-cell').innerHTML = '<span class="status-badge status-downloading">⏬ 取得中...</span>';
+        row.querySelector('.model-action-cell').innerHTML = '<button class="btn btn-downloading" disabled>取得中...</button>';
+      }
+      window.pywebview.api.download_model(modelId).then(() => {
+        showToast('ダウンロードを開始しました');
+      });
+    }
+
+    // モデル削除
+    function deleteModel(modelId) {
+      if (!window.pywebview) return;
+      if (!confirm('このモデルを削除しますか？')) return;
+      window.pywebview.api.delete_model(modelId).then(res => {
+        const r = JSON.parse(res);
+        if (r.ok) { showToast('モデルを削除しました'); loadAll(); }
+        else showToast('削除失敗: ' + r.error, true);
+      });
+    }
+
+    // ダウンロード進捗（Pythonから呼ばれる）
+    function onDownloadProgress(modelName, progress) {
+      document.querySelectorAll('tr[data-model-id]').forEach(row => {
+        const nameEl = row.querySelector('.model-info-name');
+        if (!nameEl) return;
+        if (!nameEl.textContent.includes(modelName) && !row.dataset.modelId.includes(modelName)) return;
+        const modelId = row.dataset.modelId;
+
+        if (progress >= 100) {
+          showToast('ダウンロード完了！');
+          setTimeout(() => loadAll(), 800);
+          return;
+        }
+        if (progress < 0) {
+          showToast('ダウンロード失敗またはキャンセル', true);
+          setTimeout(() => loadAll(), 800);
+          return;
+        }
+
+        const pct = Math.round(progress);
+        row.querySelector('.model-status-cell').innerHTML =
+          `<span class="status-badge status-downloading">⏬ ${pct}%</span>`;
+        row.querySelector('.model-action-cell').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+          <div style="width:100%;background:rgba(255,255,255,0.1);border-radius:4px;height:6px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:#fbbf24;border-radius:4px;transition:width 0.3s;"></div>
+          </div>
+          <button class="btn btn-delete" style="font-size:0.75rem;padding:2px 10px;" onclick="cancelDownload()">キャンセル</button>
+        </div>`;
+      });
+    }
+
+    function cancelDownload() {
+      if (!window.pywebview) return;
+      window.pywebview.api.cancel_download().then(() => {
+        showToast('キャンセルしました');
+      });
+    }
+
+    // トースト通知
+    function showToast(msg, isError = false) {
+      let toast = document.getElementById('toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        toast.style.cssText = `
+        position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+        background:${isError ? '#EF4444' : '#10B981'}; color:white;
+        padding:10px 20px; border-radius:10px; font-size:0.85rem;
+        font-weight:600; z-index:9999; opacity:0; transition:opacity 0.3s;
+        pointer-events:none;
+      `;
+        document.body.appendChild(toast);
+      }
+      toast.style.background = isError ? '#EF4444' : '#10B981';
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+    }
+
+    // pending ホットキー（キャプチャ後・保存前の一時保持）
+    let pendingHotkey = null;
+    let _updatingSettings = false;
+    let pendingEnterHotkey = undefined;
+    let lastSavedCfg = {};
+
+    // 全データ読み込み
+    function loadAll() {
+      if (!window.pywebview) return;
+      Promise.all([
+        window.pywebview.api.get_status(),
+        window.pywebview.api.get_models(),
+        window.pywebview.api.get_config(),
+        window.pywebview.api.get_history(),
+        window.pywebview.api.get_debug_log(),
+      ]).then(([statusJson, modelsJson, configJson, historyJson, debugJson]) => {
+        const status = JSON.parse(statusJson);
+        const models = JSON.parse(modelsJson);
+        const cfg = JSON.parse(configJson);
+        const history = JSON.parse(historyJson);
+        cfg.model_name = status.model_name;
+        cfg.device = status.device || cfg.device;
+        cfg.gpu_info = status.gpu_info;
+        cfg.first_run = status.first_run;
+        if (status.version) {
+          const v = 'v' + status.version;
+          document.getElementById('app-version').textContent = v;
+          document.getElementById('modal-version').textContent = v;
+        }
+        sessionStorage.setItem('config', configJson);
+        updateHome(cfg);
+        updateHomeModels(models);
+        updateHomeHistory(history);
+        updateModels(models);
+        updateSettings(cfg);
+        updateLogHistory(history);
+        updateLogDebug(JSON.parse(debugJson));
+        // モデル設定済みチェック
+        const installedModels = models.filter(m => m.installed);
+        _modelReady = models.some(m => m.active) || (installedModels.length > 0 && !!cfg.model_id);
+
+        // 初回起動チェック
+        if (cfg.first_run !== false && !sessionStorage.getItem('first-run-shown')) {
+          sessionStorage.setItem('first-run-shown', '1');
+          document.getElementById('modal-first-run').classList.add('open');
+        } else {
+          // モデル未設定チェック
+          if (!_modelReady && !sessionStorage.getItem('no-model-shown')) {
+            sessionStorage.setItem('no-model-shown', '1');
+            document.getElementById('modal-no-model').classList.add('open');
+          }
+        }
+      });
+    }
+
+    function updateLogDebug(logs) {
+      const panel = document.getElementById('log-debug');
+      if (!panel) return;
+      if (logs.length === 0) {
+        panel.innerHTML = '<div class="debug-line"><span class="debug-msg" style="color:var(--muted);">ログがありません</span></div>';
+        return;
+      }
+      const levelClass = { DEBUG: 'level-debug', INFO: 'level-info', WARNING: 'level-warn', ERROR: 'level-err', CRITICAL: 'level-err' };
+      panel.innerHTML = logs.map(r =>
+        `<div class="debug-line"><span class="debug-time">${r.time}</span><span class="debug-level ${levelClass[r.level] || ''}">${r.level}</span><span class="debug-msg">[${r.name}] ${r.msg}</span></div>`
+      ).join('');
+    }
+
+    function updateLogHistory(history) {
+      const panel = document.getElementById('log-history');
+      if (!panel) return;
+      if (history.length === 0) {
+        panel.innerHTML = '<div class="history-row"><span class="history-text" style="color:var(--muted);">まだ認識履歴がありません</span></div>';
+        return;
+      }
+      panel.innerHTML = history.map(h =>
+        `<div class="history-row"><span class="history-time">${h.time}</span><span class="history-text">${h.text}</span></div>`
+      ).join('');
+    }
+
+    // ============================================================
+    // 録音・解析状態コールバック（Python から evaluate_js で呼ばれる）
+    // ============================================================
+    function _setStatus(dot, text) {
+      const d = document.querySelector('.status-dot');
+      const t = document.querySelector('.status-text');
+      if (d) { d.className = 'status-dot' + (dot ? ' ' + dot : ''); }
+      if (t) t.textContent = text;
+    }
+
+    function onRecordingStart() {
+      _setStatus('recording', '録音中...');
+    }
+
+    function onRecordingStop() {
+      _setStatus('transcribing', '解析中...');
+    }
+
+    function onTranscribing() {
+      _setStatus('transcribing', '解析中...');
+    }
+
+    function onVolumeUpdate(vol) {
+      // 将来的にボリュームバーに使う
+    }
+
+    function onModelReady() {
+      _setStatus('', '待機中');
+      showToast('モデルの準備ができました');
+      loadAll();
+    }
+
+    function onModelError(msg) {
+      _setStatus('error', 'エラー');
+      if (msg === 'LOADING') {
+        _setStatus('transcribing', 'モデル読込中...');
+      } else {
+        showToast('モデルエラー: ' + msg, true);
+        loadAll();
+      }
+    }
+
+    // 認識完了後はステータスを待機中に戻す（hide_overlay相当）
+    function onRecordingEnd() {
+      _setStatus('', '待機中');
+      // ホームの履歴も更新
+      if (window.pywebview?.api) {
+        Promise.all([
+          window.pywebview.api.get_history(),
+          window.pywebview.api.get_debug_log(),
+        ]).then(([hj, dj]) => {
+          const h = JSON.parse(hj);
+          updateHomeHistory(h);
+          updateLogHistory(h);
+          updateLogDebug(JSON.parse(dj));
+        });
+      }
+    }
+
+    // ============================================================
+    // pywebview API 準備待ち（ポーリング）
+    // ============================================================
+    function waitForAPI(retries) {
+      console.log('[waitForAPI] retries=' + retries + ' pywebview=' + !!window.pywebview + ' api=' + !!(window.pywebview && window.pywebview.api));
+      if (window.pywebview && window.pywebview.api) {
+        console.log('[waitForAPI] API found, calling get_config...');
+        window.pywebview.api.get_config().then(r => {
+          console.log('[waitForAPI] get_config OK');
+          loadAll();
+        }).catch(e => {
+          console.error('[waitForAPI] get_config ERROR: ' + e);
+          showToast('API ERROR: ' + e, true);
+        });
+      } else if (retries > 0) {
+        setTimeout(() => waitForAPI(retries - 1), 300);
+      } else {
+        console.error('[waitForAPI] pywebview not available after all retries');
+        showToast('pywebview未接続', true);
+      }
+    }
+    // DOMContentLoaded後に開始（pywebviewreadyイベントも併用）
+    window.addEventListener('pywebviewready', () => {
+      console.log('[pywebviewready] event fired');
+      waitForAPI(1);
+    });
+    waitForAPI(50);
+
+    // 設定要素の自動保存
+    ['device-select', 'enter-press-1', 'enter-press-2', 'enter-press-3'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', autoSaveSettings);
+    });
+    ['startup-toggle', 'debug-toggle'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', autoSaveSettings);
+    });
+
+    // About モーダル
+    document.getElementById('about-btn').addEventListener('click', () => {
+      document.getElementById('modal-about').classList.add('open');
+    });
+
+    document.getElementById('howto-btn').addEventListener('click', () => {
+      openExternal('https://huggingface.co/K-Nakashin/KotobaWhisperIME');
+    });
+
+    document.getElementById('model-guide-btn').addEventListener('click', () => {
+      document.getElementById('modal-model-guide').classList.add('open');
+    });
+    document.getElementById('modal-model-guide-close').addEventListener('click', () => {
+      document.getElementById('modal-model-guide').classList.remove('open');
+    });
+    document.getElementById('modal-model-guide').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+    });
+
+    document.getElementById('dict-guide-btn').addEventListener('click', () => {
+      document.getElementById('modal-dict-guide').classList.add('open');
+    });
+    document.getElementById('modal-dict-guide-close').addEventListener('click', () => {
+      document.getElementById('modal-dict-guide').classList.remove('open');
+    });
+    document.getElementById('modal-dict-guide').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+    });
+
+    // ===== よく使う言葉 =====
+
+    // 置換リスト
+    function dictAdvRepRender(entries) {
+      const list = document.getElementById('dict-adv-rep-list');
+      const empty = document.getElementById('dict-adv-rep-empty');
+      list.querySelectorAll('.dict-row').forEach(el => el.remove());
+      empty.style.display = entries.length ? 'none' : '';
+      entries.forEach((entry, i) => {
+        const row = document.createElement('div');
+        row.className = 'dict-row';
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--border);font-size:0.88rem;';
+        row.innerHTML = `<span style="color:var(--text);flex:1;">${entry.from}</span><span style="color:var(--muted);">→</span><span style="color:var(--text);flex:1;">${entry.to}</span><button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding-right:8px;">×</button>`;
+        row.querySelector('button').addEventListener('click', async () => {
+          const cfg = JSON.parse(await window.pywebview.api.get_config());
+          const removed = cfg.user_dict_replace[i];
+          cfg.user_dict_replace.splice(i, 1);
+          await window.pywebview.api.save_config(JSON.stringify({ user_dict_replace: cfg.user_dict_replace }));
+          window.pywebview.api.debug_log(`[dict] replace rule removed: "${removed.from}" -> "${removed.to}"`);
+          dictAdvRepRender(cfg.user_dict_replace);
+        });
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('dict-adv-rep-add-btn').addEventListener('click', async () => {
+      const from = document.getElementById('dict-adv-from').value.trim();
+      const to = document.getElementById('dict-adv-to').value.trim();
+      if (!from || !to) return;
+      const cfg = JSON.parse(await window.pywebview.api.get_config());
+      const entries = cfg.user_dict_replace || [];
+      entries.push({ from, to });
+      await window.pywebview.api.save_config(JSON.stringify({ user_dict_replace: entries }));
+      window.pywebview.api.debug_log(`[dict] replace rule added: "${from}" -> "${to}"`);
+      dictAdvRepRender(entries);
+      document.getElementById('dict-adv-from').value = '';
+      document.getElementById('dict-adv-to').value = '';
+    });
+
+    document.getElementById('dict-adv-to').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('dict-adv-rep-add-btn').click();
+    });
+
+    document.getElementById('dict-replace-regex').addEventListener('change', async (e) => {
+      await window.pywebview.api.save_config(JSON.stringify({ replace_regex: e.target.checked }));
+      window.pywebview.api.debug_log(`[dict] regex mode: ${e.target.checked ? 'ON' : 'OFF'}`);
+    });
+
+    async function dictLoad() {
+      const cfg = JSON.parse(await window.pywebview.api.get_config());
+      document.getElementById('dict-replace-regex').checked = !!cfg.replace_regex;
+      dictAdvRepRender(cfg.user_dict_replace || []);
+    }
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+      document.getElementById('modal-about').classList.remove('open');
+    });
+
+    function _closeFirstRun(startup) {
+      document.getElementById('modal-first-run').classList.remove('open');
+      if (!window.pywebview) return;
+      window.pywebview.api.get_config().then(cfgJson => {
+        const cfg = JSON.parse(cfgJson);
+        cfg.startup = startup;
+        cfg.first_run = false;
+        return window.pywebview.api.save_config(JSON.stringify(cfg));
+      }).then(() => loadAll());
+    }
+    document.getElementById('modal-first-run-yes').addEventListener('click', () => _closeFirstRun(true));
+    document.getElementById('modal-first-run-no').addEventListener('click', () => _closeFirstRun(false));
+
+    document.getElementById('modal-no-model-close').addEventListener('click', () => {
+      document.getElementById('modal-no-model').classList.remove('open');
+      navigateTo('models');
+    });
+
+    document.getElementById('modal-about').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+    });
+  </script>
+
+</body>
+
+</html>

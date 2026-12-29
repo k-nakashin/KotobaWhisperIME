@@ -1,0 +1,47 @@
+# Python キャッシュ・仮想環境
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.egg-info/
+
+# ビルド生成物・配布パッケージ
+build/
+dist/
+v2.0_dev/build/
+v2.0_dev/dist/
+*.zip
+*.exe
+
+# ローカル設定・ダウンロード済みモデル・ログ
+config.json
+v2.0_dev/src/config.json
+models/
+v2.0_dev/src/models/
+logs/
+**/logs/
+bootlog.txt
+**/bootlog.txt
+build_log.txt
+
+# 開発用ツール・スクリーンショット・バックアップ・実験データ
+.vscode/
+.claude/
+.mcp.json
+devtools_helper.py
+v2.0_dev/src/_dev_only/
+v2.0_dev/src/screenshots/
+ScreenShot/
+benchmark_audio/
+backup_*/
+v1.0/
+web/
+
+# プライベート・ローカル運用ドキュメント
+PRIVATE_CONVERSATIONS.md
+PROJECT_CORE_PHILOSOPHY.md
+CONTEXT_HANDOVER_LOG.md
+MODEL_NAME_MAPPING.md
+CLAUDE.md
+audit_plan.md
