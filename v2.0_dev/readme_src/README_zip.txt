@@ -45,15 +45,26 @@ GPU対応（CUDA12)＆FasterWhisper(CT2)対応で超高速処理。
 
 ■ ライセンス
 ------------
-本ソフトウェアは以下のオープンソースライブラリを使用しています。
+本ソフトウェア本体は MIT License の下で公開されています。
+なお、アプリ内からダウンロードする音声認識モデルおよび以下の依存ライブラリには
+それぞれのライセンスが適用されます。
 
-- kotoba-whisper（rinna Co., Ltd.）
-  ライセンス: Creative Commons Attribution Non Commercial 4.0
+- kotoba-whisper（Kotoba Technologies / rinna Co., Ltd.）
+  ライセンス: Creative Commons Attribution Non Commercial 4.0（非商用）
   https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0
+  ※ 商用利用時は MIT License の Whisper Large-v3 等をご利用ください。
 
 - faster-whisper（Guillaume Klein ほか）
   ライセンス: MIT License
   https://github.com/SYSTRAN/faster-whisper
+
+- PySide6 / Qt for Python（The Qt Company）
+  ライセンス: LGPL v3 License
+  https://doc.qt.io/qtforpython-6/
+
+- pystray（Moses Palmér）
+  ライセンス: LGPL v3 License
+  https://github.com/moses-palmer/pystray
 
 
 ■ 連絡先

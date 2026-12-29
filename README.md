@@ -77,10 +77,14 @@ cd v2.0_dev
 
 ## ライセンス・謝辞
 
-本ソフトウェアは以下のオープンソースプロジェクトを利用しています。
-
-- [kotoba-whisper](https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0)（Kotoba Technologies / rinna Co., Ltd.） — CC BY-NC 4.0 License
-- [faster-whisper](https://github.com/SYSTRAN/faster-whisper)（SYSTRAN） — MIT License
+- 本ソフトウェアのソースコードは **MIT License** の下で公開されています（詳細は [LICENSE](LICENSE) を参照）。
+- 音声認識モデルは本リポジトリおよび配布バイナリには同梱されておらず、利用者がアプリ内から別途ダウンロードして使用します。各モデルには独自のライセンスが適用されます：
+  - [kotoba-whisper](https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0)（Kotoba Technologies / rinna Co., Ltd.） — **CC BY-NC 4.0 License（非商用）**  
+    ※ 商用利用される場合は、MIT License の `Whisper Large-v3` または商用利用可能なカスタムモデルをご利用ください。
+- 本ソフトウェアは以下のオープンソースライブラリを利用しています：
+  - [faster-whisper](https://github.com/SYSTRAN/faster-whisper)（SYSTRAN） — MIT License
+  - [PySide6 (Qt for Python)](https://doc.qt.io/qtforpython-6/)（The Qt Company） — LGPL v3 License
+  - [pystray](https://github.com/moses-palmer/pystray) — LGPL v3 License
 
 ---
 
